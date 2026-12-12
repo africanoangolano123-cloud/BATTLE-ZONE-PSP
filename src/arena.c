@@ -16,13 +16,6 @@ typedef struct {
 static Vertex terrain[MAX_TERRAIN_VERTS];
 static int terrain_count = 0;
 
-static Vertex sea[] = {
-    {0xFFB86A24, -45.0f, -0.45f, -45.0f},
-    {0xFFB86A24,  45.0f, -0.45f, -45.0f},
-    {0xFFB86A24, -45.0f, -0.45f,  45.0f},
-    {0xFFB86A24,  45.0f, -0.45f,  45.0f}
-};
-
 static float ground_height(float x, float z)
 {
     float hills = 0.65f * sinf(x * 0.22f) * cosf(z * 0.18f);
@@ -138,11 +131,6 @@ void arena_draw(void)
     sceGumLoadIdentity();
 
     sceGuDisable(GU_CULL_FACE);
-    sceGumDrawArray(GU_TRIANGLE_STRIP,
-        GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D,
-        4, 0, sea);
-    sceGuEnable(GU_CULL_FACE);
-
     sceGumDrawArray(GU_TRIANGLES,
         GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D,
         terrain_count, 0, terrain);
