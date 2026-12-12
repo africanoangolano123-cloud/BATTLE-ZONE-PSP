@@ -1,0 +1,14 @@
+TARGET = BATTLE-ZONE
+OBJS = src/main.o src/arena.o
+
+INCDIR = include
+CFLAGS = -O2 -G0 -Wall -Wextra
+CXXFLAGS = $(CFLAGS)
+ASFLAGS = $(CFLAGS)
+
+BUILD_PRX = 1
+PSP_FW_VERSION = 660
+EXTRA_TARGETS = EBOOT.PBP
+PSP_EBOOT_TITLE = BATTLE ZONE - MODO GLADIADOR
+
+include $(PSPSDK)/lib/build.mak
