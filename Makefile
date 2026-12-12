@@ -11,5 +11,7 @@ PSP_FW_VERSION = 660
 EXTRA_TARGETS = EBOOT.PBP
 PSP_EBOOT_TITLE = BATTLE ZONE - MODO GLADIADOR
 
+LIBS = -lpspgum -lpspgu -lm
+
 PSPSDK = $(shell psp-config --pspsdk-path)
 include $(PSPSDK)/lib/build.mak
