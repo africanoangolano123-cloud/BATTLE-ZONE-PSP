@@ -1,4 +1,5 @@
 #include <math.h>
+#include <pspkernel.h>
 #include <pspgu.h>
 #include <pspgum.h>
 
@@ -13,7 +14,7 @@ typedef struct {
     float x, y, z;
 } Vertex;
 
-static Vertex terrain[MAX_TERRAIN_VERTS];
+static Vertex terrain[MAX_TERRAIN_VERTS] __attribute__((aligned(16)));
 static int terrain_count = 0;
 
 static float ground_height(float x, float z)
@@ -73,23 +74,24 @@ static void build_terrain(void)
 
 static void draw_tree(float x, float z, float scale)
 {
-    Vertex trunk[] = {
-        {0xFF223549, x - 0.16f*scale, 0.0f, z},
-        {0xFF223549, x + 0.16f*scale, 0.0f, z},
-        {0xFF2B4566, x, 2.2f*scale, z},
-        {0xFF223549, x - 0.16f*scale, 0.0f, z},
-        {0xFF2B4566, x, 2.2f*scale, z},
-        {0xFF223549, x, 0.0f, z + 0.22f*scale}
+    Vertex trunk[] __attribute__((aligned(16))) = {
+        {0xFF493522, x - 0.16f*scale, 0.0f, z},
+        {0xFF493522, x + 0.16f*scale, 0.0f, z},
+        {0xFF66452B, x, 2.2f*scale, z},
+        {0xFF493522, x - 0.16f*scale, 0.0f, z},
+        {0xFF66452B, x, 2.2f*scale, z},
+        {0xFF493522, x, 0.0f, z + 0.22f*scale}
     };
-    Vertex leaves[] = {
-        {0xFF2B6B23, x - 1.0f*scale, 1.7f*scale, z},
-        {0xFF368F39, x + 1.0f*scale, 1.7f*scale, z},
-        {0xFF327D2E, x, 3.5f*scale, z},
-        {0xFF2B6B23, x, 1.7f*scale, z - 1.0f*scale},
-        {0xFF368F39, x, 1.7f*scale, z + 1.0f*scale},
-        {0xFF327D2E, x, 3.5f*scale, z}
+    Vertex leaves[] __attribute__((aligned(16))) = {
+        {0xFF236B2B, x - 1.0f*scale, 1.7f*scale, z},
+        {0xFF398F36, x + 1.0f*scale, 1.7f*scale, z},
+        {0xFF2E7D32, x, 3.5f*scale, z},
+        {0xFF236B2B, x, 1.7f*scale, z - 1.0f*scale},
+        {0xFF398F36, x, 1.7f*scale, z + 1.0f*scale},
+        {0xFF2E7D32, x, 3.5f*scale, z}
     };
 
+    sceKernelDcacheWritebackInvalidateAll();
     sceGuDisable(GU_CULL_FACE);
     sceGumDrawArray(GU_TRIANGLES,
         GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D,
@@ -103,6 +105,7 @@ static void draw_tree(float x, float z, float scale)
 void arena_init(void)
 {
     build_terrain();
+    sceKernelDcacheWritebackInvalidateAll();
 }
 
 void arena_update(void)
@@ -130,6 +133,7 @@ void arena_draw(void)
     sceGumMatrixMode(GU_MODEL);
     sceGumLoadIdentity();
 
+    sceKernelDcacheWritebackInvalidateAll();
     sceGuDisable(GU_CULL_FACE);
     sceGumDrawArray(GU_TRIANGLES,
         GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D,
