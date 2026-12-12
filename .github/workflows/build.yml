@@ -1,0 +1,23 @@
+name: Build BATTLE ZONE PSP
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: pspdev/pspdev:latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Compile PSP game
+        run: make
+      - name: Upload EBOOT.PBP
+        uses: actions/upload-artifact@v4
+        with:
+          name: BATTLE-ZONE-PSP
+          path: EBOOT.PBP
+          if-no-files-found: error
