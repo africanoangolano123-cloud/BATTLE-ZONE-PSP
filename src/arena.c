@@ -28,11 +28,11 @@ static float ground_height(float x, float z)
 
 static unsigned int ground_color(float x, float z, float h)
 {
-    if (h > 1.35f) return 0xFF347A35;
-    if (h > 0.65f) return 0xFF398B3D;
-    if (z < -12.0f) return 0xFF4C9A45;
-    if (x > 9.0f && z > 4.0f) return 0xFFB6A16B;
-    return 0xFF3C9145;
+    if (h > 1.35f) return 0xFF357A34;
+    if (h > 0.65f) return 0xFF3D8B39;
+    if (z < -12.0f) return 0xFF459A4C;
+    if (x > 9.0f && z > 4.0f) return 0xFF6BA1B6;
+    return 0xFF45913C;
 }
 
 static void add_vertex(float x, float z)
@@ -74,20 +74,20 @@ static void build_terrain(void)
 static void draw_tree(float x, float z, float scale)
 {
     Vertex trunk[] = {
-        {0xFF493522, x - 0.16f*scale, 0.0f, z},
-        {0xFF493522, x + 0.16f*scale, 0.0f, z},
-        {0xFF66452B, x, 2.2f*scale, z},
-        {0xFF493522, x - 0.16f*scale, 0.0f, z},
-        {0xFF66452B, x, 2.2f*scale, z},
-        {0xFF493522, x, 0.0f, z + 0.22f*scale}
+        {0xFF223549, x - 0.16f*scale, 0.0f, z},
+        {0xFF223549, x + 0.16f*scale, 0.0f, z},
+        {0xFF2B4566, x, 2.2f*scale, z},
+        {0xFF223549, x - 0.16f*scale, 0.0f, z},
+        {0xFF2B4566, x, 2.2f*scale, z},
+        {0xFF223549, x, 0.0f, z + 0.22f*scale}
     };
     Vertex leaves[] = {
-        {0xFF236B2B, x - 1.0f*scale, 1.7f*scale, z},
-        {0xFF398F36, x + 1.0f*scale, 1.7f*scale, z},
-        {0xFF2E7D32, x, 3.5f*scale, z},
-        {0xFF236B2B, x, 1.7f*scale, z - 1.0f*scale},
-        {0xFF398F36, x, 1.7f*scale, z + 1.0f*scale},
-        {0xFF2E7D32, x, 3.5f*scale, z}
+        {0xFF2B6B23, x - 1.0f*scale, 1.7f*scale, z},
+        {0xFF368F39, x + 1.0f*scale, 1.7f*scale, z},
+        {0xFF327D2E, x, 3.5f*scale, z},
+        {0xFF2B6B23, x, 1.7f*scale, z - 1.0f*scale},
+        {0xFF368F39, x, 1.7f*scale, z + 1.0f*scale},
+        {0xFF327D2E, x, 3.5f*scale, z}
     };
 
     sceGuDisable(GU_CULL_FACE);
@@ -115,7 +115,7 @@ void arena_draw(void)
     ScePspFVector3 center = {0.0f, 0.0f, 0.0f};
     ScePspFVector3 up = {0.0f, 1.0f, 0.0f};
 
-    sceGuClearColor(0xFF9BC9E8);
+    sceGuClearColor(0xFFE8C99B);
     sceGuClearDepth(0);
     sceGuClear(GU_COLOR_BUFFER_BIT | GU_DEPTH_BUFFER_BIT);
 
