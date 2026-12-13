@@ -167,7 +167,7 @@ void arena_draw(void)
     sceGuClear(GU_COLOR_BUFFER_BIT | GU_DEPTH_BUFFER_BIT);
 
     sceGuEnable(GU_DEPTH_TEST);
-    sceGuDepthFunc(GU_LEQUAL);
+    sceGuDepthFunc(GU_GEQUAL);
     sceGuDisable(GU_CULL_FACE);
 
     sceGumMatrixMode(GU_PROJECTION);
