@@ -15,9 +15,14 @@ jobs:
         uses: actions/checkout@v4
       - name: Compile PSP game
         run: make
-      - name: Upload EBOOT.PBP
+      - name: Package game and 3D assets
+        run: |
+          mkdir -p release/assets
+          cp EBOOT.PBP release/EBOOT.PBP
+          cp assets/*.obj release/assets/
+      - name: Upload playable package
         uses: actions/upload-artifact@v4
         with:
           name: BATTLE-ZONE-PSP
-          path: EBOOT.PBP
+          path: release/
           if-no-files-found: error
