@@ -26,19 +26,24 @@ static float terrain_height(float x, float z)
                                 (z - 7.0f) * (z - 7.0f)) / 58.0f);
     float hill_c = 1.4f * expf(-((x + 2.0f) * (x + 2.0f) +
                                 (z - 15.0f) * (z - 15.0f)) / 42.0f);
-    return rolling + hill_a + hill_b + hill_c;
+    float hills = rolling + hill_a + hill_b + hill_c;
+
+    /* Flatten the far-right edge into a shallow tropical shoreline. */
+    if (x > 20.0f) return -0.22f;
+    if (x > 16.0f) return hills * (20.0f - x) / 4.0f;
+    return hills;
 }
 
 static unsigned int terrain_color(float x, float z, float h)
 {
+    float road_center = 2.0f + 1.15f * sinf(z * 0.12f);
+    if (x > 20.0f) return 0xFF3D9DBD;
+    if (x > 17.0f) return 0xFFD5C18A;
+    if (fabsf(x - road_center) < 1.75f && z > -23.0f && z < 23.0f)
+        return 0xFF9B7548;
     if (h > 2.1f) return 0xFF347D32;
     if (h > 1.1f) return 0xFF398B35;
     if (z < -17.0f) return 0xFF3D8432;
-    if (x > 17.0f && z > 7.0f) return 0xFF4C9DBB;
-    if (fabsf(x - 3.0f) < 1.45f && z > -16.0f && z < 16.0f)
-        return 0xFF9A7547;
-    if (fabsf(x + 3.2f) < 0.75f && z > -12.0f && z < 13.0f)
-        return 0xFF8C6A43;
     return 0xFF45943B;
 }
 
@@ -149,6 +154,126 @@ static void draw_tree(float x, float z, float scale)
 }
 
 
+
+/* A PSP-friendly palm: segmented trunk and individually shaped fronds. */
+static void draw_palm(float x, float z, float scale)
+{
+    Vertex trunk[120] __attribute__((aligned(16)));
+    Vertex leaves[63] __attribute__((aligned(16)));
+    int tn = 0, ln = 0;
+    float base = terrain_height(x, z);
+    float bend = 0.28f * scale;
+    float height = 4.3f * scale;
+    int seg, side, leaf;
+    const unsigned int bark_a = 0xFF65472D;
+    const unsigned int bark_b = 0xFF493522;
+    const unsigned int green_a = 0xFF287A32;
+    const unsigned int green_b = 0xFF4BA43D;
+
+    for (seg = 0; seg < 5; ++seg) {
+        float y0 = base + height * ((float)seg / 5.0f);
+        float y1 = base + height * ((float)(seg + 1) / 5.0f);
+        float cx0 = x + bend * ((float)seg / 5.0f);
+        float cx1 = x + bend * ((float)(seg + 1) / 5.0f);
+        float r0 = 0.20f * scale * (1.0f - 0.30f * seg / 5.0f);
+        float r1 = 0.20f * scale * (1.0f - 0.30f * (seg + 1) / 5.0f);
+        for (side = 0; side < 4; ++side) {
+            float a0 = side * 1.5707963f;
+            float a1 = (side + 1) * 1.5707963f;
+            float x00 = cx0 + cosf(a0) * r0, z00 = z + sinf(a0) * r0;
+            float x01 = cx0 + cosf(a1) * r0, z01 = z + sinf(a1) * r0;
+            float x10 = cx1 + cosf(a0) * r1, z10 = z + sinf(a0) * r1;
+            float x11 = cx1 + cosf(a1) * r1, z11 = z + sinf(a1) * r1;
+            unsigned int bark = (side & 1) ? bark_a : bark_b;
+            tree_triangle(trunk,&tn,bark,x00,y0,z00,x01,y0,z01,x11,y1,z11);
+            tree_triangle(trunk,&tn,bark,x00,y0,z00,x11,y1,z11,x10,y1,z10);
+        }
+    }
+
+    {
+        float crown_x = x + bend;
+        float crown_y = base + height;
+        for (leaf = 0; leaf < 7; ++leaf) {
+            float a = leaf * 0.8975979f;
+            float dx = cosf(a), dz = sinf(a);
+            float sx = -dz, sz = dx;
+            float reach = 2.75f * scale;
+            float mx = crown_x + dx * reach * 0.52f;
+            float mz = z + dz * reach * 0.52f;
+            float my = crown_y - 0.22f * scale;
+            float tx = crown_x + dx * reach;
+            float tz = z + dz * reach;
+            float ty = crown_y - 0.82f * scale;
+            float width = 0.38f * scale;
+            unsigned int leaf_color = (leaf & 1) ? green_a : green_b;
+
+            tree_triangle(leaves,&ln,leaf_color,
+                crown_x,crown_y,z,
+                mx + sx*width,my,mz + sz*width,
+                tx,ty,tz);
+            tree_triangle(leaves,&ln,green_a,
+                crown_x,crown_y,z,
+                tx,ty,tz,
+                mx - sx*width,my,mz - sz*width);
+            tree_triangle(leaves,&ln,green_b,
+                mx + sx*width,my,mz + sz*width,
+                mx - sx*width,my,mz - sz*width,
+                tx,ty,tz);
+        }
+    }
+
+    sceGumDrawArray(GU_TRIANGLES,
+        GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D,
+        tn, 0, trunk);
+    sceGumDrawArray(GU_TRIANGLES,
+        GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D,
+        ln, 0, leaves);
+}
+
+/* Small timber-and-metal field shelter with a raised pitched roof. */
+static void draw_field_hut(float x, float z, float scale)
+{
+    Vertex v[72] __attribute__((aligned(16)));
+    int n = 0;
+    float y = terrain_height(x, z);
+    float w = 2.1f * scale, d = 1.8f * scale, h = 1.75f * scale;
+    float roof_h = 0.85f * scale;
+    unsigned int wall = 0xFF88734E;
+    unsigned int dark = 0xFF51432F;
+    unsigned int roof = 0xFF4C5550;
+    unsigned int roof_light = 0xFF687269;
+
+    /* Front and rear walls, plus side walls. */
+    tree_triangle(v,&n,wall,x-w,y,z-d,x+w,y,z-d,x+w,y+h,z-d);
+    tree_triangle(v,&n,wall,x-w,y,z-d,x+w,y+h,z-d,x-w,y+h,z-d);
+    tree_triangle(v,&n,dark,x+w,y,z+d,x-w,y,z+d,x-w,y+h,z+d);
+    tree_triangle(v,&n,dark,x+w,y,z+d,x-w,y+h,z+d,x+w,y+h,z+d);
+    tree_triangle(v,&n,wall,x-w,y,z+d,x-w,y,z-d,x-w,y+h,z-d);
+    tree_triangle(v,&n,wall,x-w,y,z+d,x-w,y+h,z-d,x-w,y+h,z+d);
+    tree_triangle(v,&n,dark,x+w,y,z-d,x+w,y,z+d,x+w,y+h,z+d);
+    tree_triangle(v,&n,dark,x+w,y,z-d,x+w,y+h,z+d,x+w,y+h,z-d);
+
+    /* Two sloping roof planes and triangular gable ends. */
+    tree_triangle(v,&n,roof,x-w-0.25f*scale,y+h,z-d-0.25f*scale,
+        x+w+0.25f*scale,y+h,z-d-0.25f*scale,x,y+h+roof_h,z-d-0.25f*scale);
+    tree_triangle(v,&n,roof_light,x-w-0.25f*scale,y+h,z+d+0.25f*scale,
+        x,y+h+roof_h,z+d+0.25f*scale,x+w+0.25f*scale,y+h,z+d+0.25f*scale);
+    tree_triangle(v,&n,roof,x-w-0.25f*scale,y+h,z-d-0.25f*scale,
+        x,y+h+roof_h,z-d-0.25f*scale,x,y+h+roof_h,z+d+0.25f*scale);
+    tree_triangle(v,&n,roof_light,x+w+0.25f*scale,y+h,z-d-0.25f*scale,
+        x+w+0.25f*scale,y+h,z+d+0.25f*scale,x,y+h+roof_h,z+d+0.25f*scale);
+
+    /* Dark doorway on the front wall. */
+    tree_triangle(v,&n,dark,x-0.42f*scale,y,z-d-0.012f,
+        x+0.42f*scale,y,z-d-0.012f,x+0.42f*scale,y+1.25f*scale,z-d-0.012f);
+    tree_triangle(v,&n,dark,x-0.42f*scale,y,z-d-0.012f,
+        x+0.42f*scale,y+1.25f*scale,z-d-0.012f,x-0.42f*scale,y+1.25f*scale,z-d-0.012f);
+
+    sceGumDrawArray(GU_TRIANGLES,
+        GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D,
+        n, 0, v);
+}
+
 static void draw_rock(float x, float z, float scale)
 {
     Vertex v[24] __attribute__((aligned(16)));
@@ -237,6 +362,16 @@ void arena_draw(void)
     draw_tree(14.0f, 5.0f, 1.1f);
     draw_tree(-2.0f, -13.0f, 0.9f);
     draw_tree(5.0f, 12.0f, 0.85f);
+
+    /* Tall palms frame the clearing and shoreline. */
+    draw_palm(-18.0f, -8.0f, 1.05f);
+    draw_palm(-15.0f, 12.0f, 0.95f);
+    draw_palm(15.0f, -12.0f, 1.0f);
+    draw_palm(18.0f, 11.0f, 1.1f);
+    draw_palm(7.0f, 19.0f, 0.85f);
+
+    /* A small military field shelter anchors the playable area. */
+    draw_field_hut(-7.0f, -8.0f, 1.0f);
 
     /* Rocky edges and tropical undergrowth. */
     draw_rock(-15.0f, 2.0f, 1.15f);
