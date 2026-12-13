@@ -1,5 +1,5 @@
 TARGET = BATTLE-ZONE
-OBJS = src/main.o src/arena.o
+OBJS = src/main.o src/arena.o src/model.o
 
 INCDIR = include
 CFLAGS = -O2 -G0 -Wall -Wextra
