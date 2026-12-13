@@ -150,7 +150,7 @@ static void tree_triangle(Vertex *v, int *n, unsigned int color,
 static void draw_tree(float x, float z, float scale)
 {
     Vertex trunk[36] __attribute__((aligned(16)));
-    Vertex crown[24] __attribute__((aligned(16)));
+    Vertex crown[96] __attribute__((aligned(16)));
     int tn = 0, cn = 0;
     float y = terrain_height(x, z);
     float w = 0.22f * scale;
@@ -175,19 +175,32 @@ static void draw_tree(float x, float z, float scale)
     tree_triangle(trunk,&tn,bark,cx-w,y,cz+w,cx+w,y,cz+w,cx+w,y,cz-w);
     tree_triangle(trunk,&tn,bark,cx-w,y,cz+w,cx+w,y,cz-w,cx-w,y,cz-w);
 
-    /* Four triangular faces form a simple tropical canopy. */
-    tree_triangle(crown,&cn,leaf_a,x-1.35f*scale,y+h-0.1f*scale,z,
-                  x+1.35f*scale,y+h-0.1f*scale,z,
-                  x,y+h+top,z);
-    tree_triangle(crown,&cn,leaf_b,x,y+h-0.1f*scale,z-1.25f*scale,
-                  x,y+h-0.1f*scale,z+1.25f*scale,
-                  x,y+h+top,z);
-    tree_triangle(crown,&cn,leaf_a,x-1.35f*scale,y+h-0.1f*scale,z,
-                  x,y+h-0.1f*scale,z-1.25f*scale,
-                  x,y+h+top,z);
-    tree_triangle(crown,&cn,leaf_b,x,y+h-0.1f*scale,z+1.25f*scale,
-                  x+1.35f*scale,y+h-0.1f*scale,z,
-                  x,y+h+top,z);
+    /* Layered broadleaf crown: overlapping radial leaf planes create a fuller silhouette. */
+    {
+        int leaf;
+        for (leaf = 0; leaf < 8; ++leaf) {
+            float a = leaf * 0.78539816f;
+            float dx = cosf(a), dz = sinf(a);
+            float sx = -dz, sz = dx;
+            float reach = (1.15f + 0.12f * (leaf & 1)) * scale;
+            float base_y = y + h + 0.10f * scale;
+            float tip_y = y + h + top * (0.68f + 0.05f * (leaf & 1));
+            float width = 0.62f * scale;
+            unsigned int shade = (leaf & 1) ? leaf_a : leaf_b;
+            tree_triangle(crown,&cn,shade,
+                x - sx*width,base_y,z - sz*width,
+                x + sx*width,base_y,z + sz*width,
+                x + dx*reach,tip_y,z + dz*reach);
+            tree_triangle(crown,&cn,leaf_a,
+                x + sx*width,base_y,z + sz*width,
+                x - sx*width,base_y,z - sz*width,
+                x - dx*reach*0.72f,tip_y-0.18f*scale,z - dz*reach*0.72f);
+            tree_triangle(crown,&cn,leaf_b,
+                x - dx*reach*0.72f,tip_y-0.18f*scale,z - dz*reach*0.72f,
+                x + dx*reach,tip_y,z + dz*reach,
+                x,tip_y+0.28f*scale,z);
+        }
+    }
 
     sceGumDrawArray(GU_TRIANGLES,
         GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D,
@@ -381,10 +394,12 @@ void arena_draw(void)
     sceGuClearDepth(0);
     sceGuClear(GU_COLOR_BUFFER_BIT | GU_DEPTH_BUFFER_BIT);
 
-    /* Temporary render diagnostic: draw without depth testing.
-       This tells us whether the blue-only screen is caused by depth setup. */
-    sceGuDisable(GU_DEPTH_TEST);
+    /* Depth uses the PSP's reversed depth range configured in main.c. */
+    sceGuEnable(GU_DEPTH_TEST);
+    sceGuDepthFunc(GU_GEQUAL);
     sceGuDisable(GU_CULL_FACE);
+    sceGuFog(48.0f, 125.0f, 0xFF9CC9E8);
+    sceGuEnable(GU_FOG);
 
     sceGumMatrixMode(GU_PROJECTION);
     sceGumLoadIdentity();
@@ -442,4 +457,6 @@ void arena_draw(void)
     draw_bush(13.0f, 10.0f, 1.0f);
     draw_bush(-1.0f, 16.0f, 0.8f);
     draw_bush(17.0f, 8.0f, 1.1f);
+
+    sceGuDisable(GU_FOG);
 }
