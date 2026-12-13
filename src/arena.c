@@ -336,8 +336,9 @@ void arena_draw(void)
     sceGuClearDepth(0);
     sceGuClear(GU_COLOR_BUFFER_BIT | GU_DEPTH_BUFFER_BIT);
 
-    sceGuEnable(GU_DEPTH_TEST);
-    sceGuDepthFunc(GU_GEQUAL);
+    /* Temporary render diagnostic: draw without depth testing.
+       This tells us whether the blue-only screen is caused by depth setup. */
+    sceGuDisable(GU_DEPTH_TEST);
     sceGuDisable(GU_CULL_FACE);
 
     sceGumMatrixMode(GU_PROJECTION);
