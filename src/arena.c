@@ -8,14 +8,52 @@
 #define GRID 28
 #define STEP 1.8f
 #define TERRAIN_VERTS (GRID * GRID * 6)
+#define GROUND_TEX_SIZE 64
+
+typedef struct {
+    unsigned int color;
+    float u, v;
+    float x, y, z;
+} GroundVertex;
 
 typedef struct {
     unsigned int color;
     float x, y, z;
 } Vertex;
 
-static Vertex terrain[TERRAIN_VERTS] __attribute__((aligned(16)));
+static GroundVertex terrain[TERRAIN_VERTS] __attribute__((aligned(16)));
+static unsigned int ground_texture[GROUND_TEX_SIZE * GROUND_TEX_SIZE] __attribute__((aligned(16)));
 static int terrain_count = 0;
+
+static unsigned int noise_hash(int x, int y)
+{
+    unsigned int n = (unsigned int)(x * 374761393u + y * 668265263u);
+    n = (n ^ (n >> 13)) * 1274126177u;
+    return n ^ (n >> 16);
+}
+
+static void build_ground_texture(void)
+{
+    int x, y;
+    for (y = 0; y < GROUND_TEX_SIZE; ++y) {
+        for (x = 0; x < GROUND_TEX_SIZE; ++x) {
+            unsigned int n = noise_hash(x, y);
+            int grain = (int)(n & 31u) - 15;
+            int broad = (int)((noise_hash(x / 8, y / 8) >> 4) & 15u) - 7;
+            int r = 83 + grain + broad;
+            int g = 91 + grain + broad;
+            int b = 47 + grain / 2;
+            if (((n >> 9) & 31u) == 0u) { r -= 22; g -= 18; b -= 10; }
+            if (((n >> 15) & 63u) == 1u) { r += 24; g += 20; b += 12; }
+            if (r < 0) r = 0; if (r > 255) r = 255;
+            if (g < 0) g = 0; if (g > 255) g = 255;
+            if (b < 0) b = 0; if (b > 255) b = 255;
+            ground_texture[y * GROUND_TEX_SIZE + x] =
+                0xFF000000u | ((unsigned int)r << 16) |
+                ((unsigned int)g << 8) | (unsigned int)b;
+        }
+    }
+}
 
 static float terrain_height(float x, float z)
 {
@@ -47,22 +85,24 @@ static unsigned int terrain_color(float x, float z, float h)
     return 0xFF45943B;
 }
 
-static void put_vertex(float x, float z)
+static void put_vertex(float x, float z, float u, float vcoord)
 {
-    Vertex *v = &terrain[terrain_count++];
-    float h = terrain_height(x, z);
+    GroundVertex *v = &terrain[terrain_count++];
     v->x = x;
-    v->y = h;
+    v->y = terrain_height(x, z);
     v->z = z;
-    v->color = terrain_color(x, z, h);
+    v->u = u;
+    v->v = vcoord;
+    v->color = 0xFFFFFFFF;
 }
 
-static void put_triangle(float x1, float z1, float x2, float z2,
-                         float x3, float z3)
+static void put_triangle(float x1, float z1, float u1, float v1,
+                         float x2, float z2, float u2, float v2,
+                         float x3, float z3, float u3, float v3)
 {
-    put_vertex(x1, z1);
-    put_vertex(x2, z2);
-    put_vertex(x3, z3);
+    put_vertex(x1, z1, u1, v1);
+    put_vertex(x2, z2, u2, v2);
+    put_vertex(x3, z3, u3, v3);
 }
 
 static void build_terrain(void)
@@ -77,8 +117,12 @@ static void build_terrain(void)
             float x1 = x0 + STEP;
             float z1 = z0 + STEP;
 
-            put_triangle(x0, z0, x1, z0, x0, z1);
-            put_triangle(x1, z0, x1, z1, x0, z1);
+            float u0 = (float)x * 1.5f;
+            float v0 = (float)z * 1.5f;
+            float u1 = u0 + 1.5f;
+            float v1 = v0 + 1.5f;
+            put_triangle(x0,z0,u0,v0, x1,z0,u1,v0, x0,z1,u0,v1);
+            put_triangle(x1,z0,u1,v0, x1,z1,u1,v1, x0,z1,u0,v1);
         }
     }
 }
@@ -318,6 +362,7 @@ static void draw_bush(float x, float z, float scale)
 
 void arena_init(void)
 {
+    build_ground_texture();
     build_terrain();
     sceKernelDcacheWritebackInvalidateAll();
 }
@@ -353,9 +398,19 @@ void arena_draw(void)
     sceGumLoadIdentity();
 
     sceKernelDcacheWritebackInvalidateAll();
+    sceGuEnable(GU_TEXTURE_2D);
+    sceGuTexMode(GU_PSM_8888, 0, 0, GU_TRUE);
+    sceGuTexImage(0, GROUND_TEX_SIZE, GROUND_TEX_SIZE,
+                  GROUND_TEX_SIZE, ground_texture);
+    sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGB);
+    sceGuTexFilter(GU_LINEAR, GU_LINEAR);
+    sceGuTexWrap(GU_REPEAT, GU_REPEAT);
+    sceGuTexScale(1.0f, 1.0f);
+    sceGuTexOffset(0.0f, 0.0f);
     sceGumDrawArray(GU_TRIANGLES,
-        GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D,
+        GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D,
         terrain_count, 0, terrain);
+    sceGuDisable(GU_TEXTURE_2D);
 
     draw_tree(-12.0f, -5.0f, 1.4f);
     draw_tree(-8.0f, 3.0f, 1.0f);
