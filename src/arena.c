@@ -4,6 +4,7 @@
 #include <pspgum.h>
 
 #include "arena.h"
+#include "model.h"
 
 #define GRID 28
 #define STEP 1.8f
@@ -24,6 +25,9 @@ typedef struct {
 static GroundVertex terrain[TERRAIN_VERTS] __attribute__((aligned(16)));
 static unsigned int ground_texture[GROUND_TEX_SIZE * GROUND_TEX_SIZE] __attribute__((aligned(16)));
 static int terrain_count = 0;
+static BZModel palm_trunk_model;
+static BZModel palm_crown_model;
+static int palm_models_ready = 0;
 
 static unsigned int noise_hash(int x, int y)
 {
@@ -373,8 +377,40 @@ static void draw_bush(float x, float z, float scale)
         n, 0, v);
 }
 
+static void draw_palm_asset(float x, float z, float scale)
+{
+    ScePspFVector3 position;
+    ScePspFVector3 size;
+
+    if (!palm_models_ready) {
+        draw_palm(x, z, scale);
+        return;
+    }
+
+    position.x = x;
+    position.y = terrain_height(x, z);
+    position.z = z;
+    size.x = scale;
+    size.y = scale;
+    size.z = scale;
+
+    sceGumPushMatrix();
+    sceGumTranslate(&position);
+    sceGumScale(&size);
+    bz_model_draw(&palm_trunk_model);
+    bz_model_draw(&palm_crown_model);
+    sceGumPopMatrix();
+}
+
 void arena_init(void)
 {
+    palm_models_ready =
+        bz_model_load_obj(&palm_trunk_model,
+            "ms0:/PSP/GAME/BATTLE-ZONE/assets/palm_trunk.obj",
+            0xFF62452D) &&
+        bz_model_load_obj(&palm_crown_model,
+            "ms0:/PSP/GAME/BATTLE-ZONE/assets/palm_crown.obj",
+            0xFF287A32);
     build_ground_texture();
     build_terrain();
     sceKernelDcacheWritebackInvalidateAll();
@@ -435,11 +471,11 @@ void arena_draw(void)
     draw_tree(5.0f, 12.0f, 0.85f);
 
     /* Tall palms frame the clearing and shoreline. */
-    draw_palm(-18.0f, -8.0f, 1.05f);
-    draw_palm(-15.0f, 12.0f, 0.95f);
-    draw_palm(15.0f, -12.0f, 1.0f);
-    draw_palm(18.0f, 11.0f, 1.1f);
-    draw_palm(7.0f, 19.0f, 0.85f);
+    draw_palm_asset(-18.0f, -8.0f, 1.05f);
+    draw_palm_asset(-15.0f, 12.0f, 0.95f);
+    draw_palm_asset(15.0f, -12.0f, 1.0f);
+    draw_palm_asset(18.0f, 11.0f, 1.1f);
+    draw_palm_asset(7.0f, 19.0f, 0.85f);
 
     /* A small military field shelter anchors the playable area. */
     draw_field_hut(-7.0f, -8.0f, 1.0f);
