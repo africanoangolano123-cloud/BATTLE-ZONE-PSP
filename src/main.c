@@ -1237,53 +1237,6 @@ static void lighthouse(float x, float z) {
     add_occ(x, z, 22);
 }
 
-static void build_props(void) {
-    int i;
-    border_walls();
-    industrial_outpost(&walls[4]);
-    factory_complex();
-    for (i = 5; i <= 8; i++) hedge(&walls[i]);
-    ruin_wall(&walls[9]); ruin_wall(&walls[10]);
-    crates(&walls[11]); crates(&walls[12]);
-
-    // Vegetacao tropical em redor da zona industrial
-    int placed = 0, tries = 0;
-    while (placed < 24 && tries < 1800) {
-        tries++;
-        float x = -300 + rnd() * 1060, z = -330 + rnd() * 300;
-        if (!ok_spot(x,z,8.0f) || occupied(x,z,12)) continue;
-        oak(x,z,34+rnd()*18,placed+30);
-        placed++;
-    }
-    placed = 0; tries = 0;
-    while (placed < 18 && tries < 1600) {
-        tries++;
-        float x = -60 + rnd()*600, z = 18 + rnd()*238;
-        if (x > 18 && x < 462 && z > 18 && z < 254) continue;
-        if (path_dist(x,z) < 10 || occupied(x,z,9)) continue;
-        palm(x,z,27+rnd()*15,1.5f,rnd()*6.28f,placed+90);
-        placed++;
-    }
-    /* vegetacao rasteira nas margens para criar primeiro plano de selva */
-    for(int k=0;k<30;k++) {
-        float x=(k%2)?12.0f:468.0f;
-        float z=12.0f+(k/2)*16.0f;
-        tropical_cover(x+(k%3)*4.0f,z,k+11);
-    }
-    // Rochas nas falésias e encostas junto ao complexo industrial
-    placed = 0; tries = 0;
-    while (placed < 42 && tries < 1800) {
-        tries++;
-        float x = -90 + rnd() * 680, z = -40 + rnd() * 390;
-        if (x > 0 && x < 480 && z > 0 && z < 272) continue;
-        float h = terrain_h(x,z);
-        if (h < -1.0f || h > 28.0f) continue;
-        boulder(x,z,6.0f+rnd()*13.0f,placed+15);
-        placed++;
-    }
-}
-
-
 /* Complexo industrial abandonado inspirado na referencia visual */
 static void industrial_outpost(const Rect *r) {
     float x0=r->x, z0=r->y, x1=r->x+r->w, z1=r->y+r->h;
@@ -1355,6 +1308,54 @@ static void tropical_cover(float x,float z,int seed) {
     blob_t(TX_LEAF,g,12,x,y+3,z,8,5,7,7,4,seed,0.22f);
     blob_t(TX_LEAF,g2,12,x+4,y+5,z-2,6,4,6,7,4,seed+9,0.20f);
 }
+
+
+static void build_props(void) {
+    int i;
+    border_walls();
+    industrial_outpost(&walls[4]);
+    factory_complex();
+    for (i = 5; i <= 8; i++) hedge(&walls[i]);
+    ruin_wall(&walls[9]); ruin_wall(&walls[10]);
+    crates(&walls[11]); crates(&walls[12]);
+
+    // Vegetacao tropical em redor da zona industrial
+    int placed = 0, tries = 0;
+    while (placed < 24 && tries < 1800) {
+        tries++;
+        float x = -300 + rnd() * 1060, z = -330 + rnd() * 300;
+        if (!ok_spot(x,z,8.0f) || occupied(x,z,12)) continue;
+        oak(x,z,34+rnd()*18,placed+30);
+        placed++;
+    }
+    placed = 0; tries = 0;
+    while (placed < 18 && tries < 1600) {
+        tries++;
+        float x = -60 + rnd()*600, z = 18 + rnd()*238;
+        if (x > 18 && x < 462 && z > 18 && z < 254) continue;
+        if (path_dist(x,z) < 10 || occupied(x,z,9)) continue;
+        palm(x,z,27+rnd()*15,1.5f,rnd()*6.28f,placed+90);
+        placed++;
+    }
+    /* vegetacao rasteira nas margens para criar primeiro plano de selva */
+    for(int k=0;k<30;k++) {
+        float x=(k%2)?12.0f:468.0f;
+        float z=12.0f+(k/2)*16.0f;
+        tropical_cover(x+(k%3)*4.0f,z,k+11);
+    }
+    // Rochas nas falésias e encostas junto ao complexo industrial
+    placed = 0; tries = 0;
+    while (placed < 42 && tries < 1800) {
+        tries++;
+        float x = -90 + rnd() * 680, z = -40 + rnd() * 390;
+        if (x > 0 && x < 480 && z > 0 && z < 272) continue;
+        float h = terrain_h(x,z);
+        if (h < -1.0f || h > 28.0f) continue;
+        boulder(x,z,6.0f+rnd()*13.0f,placed+15);
+        placed++;
+    }
+}
+
 
 // ---------- Construir o mundo (uma unica vez) ----------
 static void build_world(void) {
