@@ -2,7 +2,7 @@ name: Build BATTLE ZONE PSP
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "feature/gladiator-arena-v1" ]
   workflow_dispatch:
 
 jobs:
