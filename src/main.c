@@ -55,21 +55,21 @@ typedef struct {
 
 enum { ST_MENU, ST_LOBBY, ST_COUNTDOWN, ST_FIGHT, ST_ROUND_END, ST_MATCH_END };
 
-// Arena: bordas (0-3), vila central (4), 4 sebes (5-8), 2 ruinas (9-10), 2 pilhas de caixotes (11-12)
+// Arena Tropical Gladiador: limites, torre central, barricadas, ruinas e caixas.
 static Rect walls[NUM_WALLS] = {
     {0, 0, 480, 8},
     {0, 264, 480, 8},
     {0, 0, 8, 272},
     {472, 0, 8, 272},
-    {200, 108, 80, 56},     // vila
-    {96, 44, 12, 84},       // sebe
-    {372, 144, 12, 84},     // sebe
-    {96, 128, 48, 12},      // sebe
-    {336, 132, 48, 12},     // sebe
-    {180, 40, 40, 12},      // ruina
-    {260, 220, 40, 12},     // ruina
-    {60, 200, 20, 20},      // caixotes
-    {400, 52, 20, 20}       // caixotes
+    {220, 116, 40, 40},     // base da torre central
+    {150, 91, 38, 9},       // barricada norte-oeste
+    {292, 91, 38, 9},       // barricada norte-leste
+    {150, 172, 38, 9},      // barricada sul-oeste
+    {292, 172, 38, 9},      // barricada sul-leste
+    {104, 126, 22, 20},     // abrigo oeste
+    {354, 126, 22, 20},     // abrigo este
+    {196, 68, 18, 18},      // caixas norte
+    {266, 186, 18, 18}      // caixas sul
 };
 
 static Bullet bullets[MAX_BULLETS];
@@ -264,6 +264,16 @@ static int hits_wall(float x, float y, float size) {
         if (x < w->x + w->w && x + size > w->x && y < w->y + w->h && y + size > w->y)
             return 1;
     }
+
+    /* Muro circular da arena: quatro portoes deixam entrar e sair. */
+    {
+        float cx = x + size * 0.5f, cz = y + size * 0.5f;
+        float dx = cx - 240.0f, dz = cz - 136.0f;
+        float d2 = dx * dx + dz * dz;
+        int gate = ((fabsf(dx) < 17.0f && fabsf(dz) > 90.0f) ||
+                    (fabsf(dz) < 17.0f && fabsf(dx) > 90.0f));
+        if (d2 > 124.0f * 124.0f && !gate) return 1;
+    }
     return 0;
 }
 
@@ -342,8 +352,8 @@ static void bot_think(Fighter *bt, const Fighter *target) {
 static void reset_for_round(void) {
     for (int i = 0; i < MAX_BULLETS; i++) bullets[i].alive = 0;
     if (is_host) {
-        reset_fighter(&me, 40, 130, 1);
-        reset_fighter(&foe, 428, 130, -1);
+        reset_fighter(&me, 118, 128, 1);
+        reset_fighter(&foe, 346, 128, -1);
     } else {
         reset_fighter(&me, 428, 130, -1);
         reset_fighter(&foe, 40, 130, 1);
@@ -1310,7 +1320,148 @@ static void tropical_cover(float x,float z,int seed) {
 }
 
 
+/* Arena de combate: anel de pedra, quatro portoes, torre, escadaria e coberturas. */
+static void gladiator_arena_props(void) {
+    const float cx = 240.0f, cz = 136.0f, ring = 130.0f;
+    unsigned int stone = colf(146, 143, 132);
+    unsigned int light = colf(190, 184, 166);
+    unsigned int dark = colf(65, 70, 68);
+    unsigned int red = colf(170, 35, 32);
+    unsigned int metal = colf(75, 86, 84);
+
+    /* Anel poligonal baixo; os intervalos maiores formam quatro portoes. */
+    for (int i = 0; i < 32; ++i) {
+        float a = (float)i * 6.2831853f / 32.0f;
+        int gate = (i <= 1 || i >= 31 || (i >= 7 && i <= 9) ||
+                    (i >= 15 && i <= 17) || (i >= 23 && i <= 25));
+        if (gate) continue;
+        float x = cx + cosf(a) * ring;
+        float z = cz + sinf(a) * ring;
+        box_t(TX_STONE, TX_STONE, stone, light, 14, 0.28f,
+              x - 5.2f, ARENA_H - 1.0f, z - 5.2f,
+              x + 5.2f, ARENA_H + 15.0f, z + 5.2f);
+        box_t(TX_STONE, TX_STONE, light, light, 12, 0.0f,
+              x - 5.8f, ARENA_H + 15.0f, z - 5.8f,
+              x + 5.8f, ARENA_H + 17.0f, z + 5.8f);
+    }
+
+    /* Portoes: pilares vermelhos, lintel de pedra e placas metalicas. */
+    for (int g = 0; g < 4; ++g) {
+        float a = g * 1.5707963f;
+        float x = cx + cosf(a) * 124.0f;
+        float z = cz + sinf(a) * 124.0f;
+        float tx = -sinf(a) * 10.0f, tz = cosf(a) * 10.0f;
+        box_t(TX_STONE, TX_STONE, stone, light, 12, 0.2f,
+              x + tx - 3.0f, ARENA_H - 1, z + tz - 3.0f,
+              x + tx + 3.0f, ARENA_H + 25, z + tz + 3.0f);
+        box_t(TX_STONE, TX_STONE, stone, light, 12, 0.2f,
+              x - tx - 3.0f, ARENA_H - 1, z - tz - 3.0f,
+              x - tx + 3.0f, ARENA_H + 25, z - tz + 3.0f);
+        box_t(TX_STONE, TX_STONE, light, light, 12, 0.1f,
+              x - 13.0f, ARENA_H + 25, z - 4.0f,
+              x + 13.0f, ARENA_H + 28, z + 4.0f);
+        box_t(TX_PLASTER, TX_PLASTER, red, red, 8, 0.0f,
+              x - 1.5f, ARENA_H + 9, z - 1.0f,
+              x + 1.5f, ARENA_H + 22, z + 1.0f);
+    }
+
+    /* Plataforma central em pedra, com tres degraus circulares e torre. */
+    frustum_t(TX_STONE, dark, 16, cx, ARENA_H - 1.0f, cz, 31.0f, 28.0f, 3.0f, 20, 0.0f);
+    frustum_t(TX_STONE, stone, 16, cx, ARENA_H + 2.0f, cz, 26.0f, 23.0f, 3.0f, 20, 0.0f);
+    frustum_t(TX_STONE, light, 16, cx, ARENA_H + 5.0f, cz, 21.0f, 19.0f, 2.0f, 20, 0.0f);
+    frustum_t(TX_STONE, metal, 14, cx, ARENA_H + 7.0f, cz, 13.0f, 11.0f, 18.0f, 12, 0.0f);
+    frustum_t(TX_ROOF, red, 12, cx, ARENA_H + 25.0f, cz, 15.0f, 15.0f, 4.0f, 12, 0.0f);
+    box_t(TX_STONE, TX_STONE, dark, metal, 10, 0.0f,
+          cx - 15, ARENA_H + 11, cz - 2, cx + 15, ARENA_H + 15, cz + 2);
+
+    /* Escadarias de acesso nos quatro lados da plataforma. */
+    for (int side = 0; side < 4; ++side) {
+        float a = side * 1.5707963f;
+        float sx = cosf(a), sz = sinf(a);
+        for (int step = 0; step < 5; ++step) {
+            float dist = 31.0f - step * 3.0f;
+            float x = cx + sx * dist, z = cz + sz * dist;
+            box_t(TX_STONE, TX_STONE, light, stone, 12, 0.1f,
+                  x - 5.0f, ARENA_H + step * 1.4f, z - 5.0f,
+                  x + 5.0f, ARENA_H + step * 1.4f + 1.4f, z + 5.0f);
+        }
+    }
+
+    /* Quatro torres de vigia nos quadrantes da arena. */
+    for (int q = 0; q < 4; ++q) {
+        float a = 0.7853981f + q * 1.5707963f;
+        float x = cx + cosf(a) * 91.0f, z = cz + sinf(a) * 91.0f;
+        box_t(TX_STONE, TX_STONE, dark, stone, 12, 0.2f,
+              x - 7, ARENA_H - 1, z - 7, x + 7, ARENA_H + 22, z + 7);
+        box_t(TX_STONE, TX_STONE, metal, metal, 10, 0.1f,
+              x - 10, ARENA_H + 22, z - 10, x + 10, ARENA_H + 25, z + 10);
+        box_t(TX_PLASTER, TX_PLASTER, red, red, 8, 0.0f,
+              x - 1.0f, ARENA_H + 12, z - 7.2f,
+              x + 1.0f, ARENA_H + 21, z - 7.0f);
+    }
+
+    /* Coberturas de combate e caixas de madeira. */
+    for (int i = 5; i <= 10; ++i) {
+        const Rect *r = &walls[i];
+        unsigned int c = (i < 9) ? colf(75, 94, 78) : colf(116, 104, 82);
+        box_t(TX_STONE, TX_STONE, c, light, 12, 0.25f,
+              r->x, ARENA_H - 1, r->y, r->x + r->w, ARENA_H + 10, r->y + r->h);
+        box_t(TX_STONE, TX_STONE, light, light, 10, 0.0f,
+              r->x - 1, ARENA_H + 10, r->y - 1,
+              r->x + r->w + 1, ARENA_H + 12, r->y + r->h + 1);
+    }
+    for (int i = 11; i <= 12; ++i) crates(&walls[i]);
+
+    /* Bandeiras vermelhas e holofotes junto ao anel. */
+    for (int i = 0; i < 8; ++i) {
+        float a = i * 0.7853981f;
+        float x = cx + cosf(a) * 108.0f, z = cz + sinf(a) * 108.0f;
+        box_t(TX_BARK, TX_BARK, dark, dark, 8, 0.0f,
+              x - 0.8f, ARENA_H, z - 0.8f, x + 0.8f, ARENA_H + 27, z + 0.8f);
+        box_t(TX_PLASTER, TX_PLASTER, red, red, 8, 0.0f,
+              x, ARENA_H + 17, z, x + 7.0f, ARENA_H + 25, z + 0.8f);
+    }
+}
+
+/* Vegetacao exterior discreta para manter a identidade tropical sem invadir o ringue. */
 static void build_props(void) {
+    int placed = 0, tries = 0;
+    gladiator_arena_props();
+
+    while (placed < 18 && tries < 1200) {
+        tries++;
+        float x = -300 + rnd() * 1060, z = -330 + rnd() * 300;
+        if (!ok_spot(x,z,8.0f) || occupied(x,z,12)) continue;
+        oak(x,z,30+rnd()*16,placed+30);
+        placed++;
+    }
+    placed = 0; tries = 0;
+    while (placed < 12 && tries < 1000) {
+        tries++;
+        float x = -60 + rnd()*600, z = 18 + rnd()*238;
+        if (x > 18 && x < 462 && z > 18 && z < 254) continue;
+        if (path_dist(x,z) < 10 || occupied(x,z,9)) continue;
+        palm(x,z,25+rnd()*12,1.5f,rnd()*6.28f,placed+90);
+        placed++;
+    }
+    for (int k = 0; k < 24; k++) {
+        float x = (k & 1) ? 12.0f : 468.0f;
+        float z = 12.0f + (k / 2) * 16.0f;
+        tropical_cover(x + (k % 3) * 4.0f, z, k + 11);
+    }
+    placed = 0; tries = 0;
+    while (placed < 30 && tries < 1400) {
+        tries++;
+        float x = -90 + rnd() * 680, z = -40 + rnd() * 390;
+        if (x > 0 && x < 480 && z > 0 && z < 272) continue;
+        float h = terrain_h(x,z);
+        if (h < -1.0f || h > 28.0f) continue;
+        boulder(x,z,6.0f+rnd()*13.0f,placed+15);
+        placed++;
+    }
+}
+
+
     int i;
     border_walls();
     industrial_outpost(&walls[4]);
@@ -1614,8 +1765,8 @@ int main(void) {
     build_world();                    // constroi o cenario 3D uma unica vez
 
     state = ST_MENU;
-    reset_fighter(&me, 40, 130, 1);
-    reset_fighter(&foe, 428, 130, -1);
+    reset_fighter(&me, 118, 128, 1);
+    reset_fighter(&foe, 346, 128, -1);
 
     unsigned int prev = 0;
     int frame = 0;
