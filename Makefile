@@ -1,17 +1,16 @@
-TARGET = BATTLE-ZONE
-OBJS = src/main.o src/arena.o src/model.o
+# ARENA PSP - compilacao da versao enviada (Fase 4C)
+TARGET = ArenaPSP
+OBJS = src/main.o
 
 INCDIR = include
-CFLAGS = -O2 -G0 -Wall -Wextra
-CXXFLAGS = $(CFLAGS)
+CFLAGS = -O2 -G0 -Wall -std=gnu99 -fno-math-errno
+CXXFLAGS = $(CFLAGS) -fno-exceptions -fno-rtti
 ASFLAGS = $(CFLAGS)
 
-BUILD_PRX = 1
-PSP_FW_VERSION = 660
 EXTRA_TARGETS = EBOOT.PBP
-PSP_EBOOT_TITLE = BATTLE ZONE - MODO GLADIADOR
+PSP_EBOOT_TITLE = Arena PSP - Gladiador
 
-LIBS = -lpspgum -lpspgu -lm
+LIBS = -lpspgum -lpspgu -lpspnet_adhocmatching -lpspnet_adhocctl -lpspnet_adhoc -lpspnet -lpspwlan -lpsputility -lm
 
 PSPSDK = $(shell psp-config --pspsdk-path)
 include $(PSPSDK)/lib/build.mak
