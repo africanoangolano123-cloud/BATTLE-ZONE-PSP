@@ -1240,59 +1240,120 @@ static void lighthouse(float x, float z) {
 static void build_props(void) {
     int i;
     border_walls();
-    villa(&walls[4]);
+    industrial_outpost(&walls[4]);
+    factory_complex();
     for (i = 5; i <= 8; i++) hedge(&walls[i]);
     ruin_wall(&walls[9]); ruin_wall(&walls[10]);
     crates(&walls[11]); crates(&walls[12]);
 
-    // casas na colina (norte)
-    house(60, -78, 34, 26, 20, colf(244, 240, 230), colf(64, 112, 196));
-    house(150, -118, 30, 24, 18, colf(246, 242, 232), colf(64, 112, 196));
-    house(360, -96, 38, 28, 20, colf(242, 236, 224), colf(224, 106, 66));
-    house(440, -150, 30, 24, 18, colf(246, 242, 232), colf(64, 112, 196));
-    house(560, -110, 34, 26, 19, colf(240, 232, 216), colf(220, 104, 64));
-    house(-60, -190, 30, 24, 18, colf(244, 240, 230), colf(64, 112, 196));
-    lighthouse(660, -150);
-    pier(300, 286.0f, 352.0f);
-
-    // pinheiros e carvalhos nas colinas
+    // Vegetacao tropical em redor da zona industrial
     int placed = 0, tries = 0;
-    while (placed < 85 && tries < 1800) {
+    while (placed < 24 && tries < 1800) {
         tries++;
-        float x = -300 + rnd() * 1060, z = -340 + rnd() * 330;
-        if (!ok_spot(x, z, 9.0f) || occupied(x, z, 9)) continue;
-        pine(x, z, 46 + rnd() * 26, placed + 3);
+        float x = -300 + rnd() * 1060, z = -330 + rnd() * 300;
+        if (!ok_spot(x,z,8.0f) || occupied(x,z,12)) continue;
+        oak(x,z,34+rnd()*18,placed+30);
         placed++;
     }
     placed = 0; tries = 0;
-    while (placed < 26 && tries < 1500) {
+    while (placed < 18 && tries < 1600) {
         tries++;
-        float x = -240 + rnd() * 900, z = -300 + rnd() * 290;
-        if (!ok_spot(x, z, 8.5f) || occupied(x, z, 14)) continue;
-        oak(x, z, 34 + rnd() * 12, placed + 40);
+        float x = -60 + rnd()*600, z = 18 + rnd()*238;
+        if (x > 18 && x < 462 && z > 18 && z < 254) continue;
+        if (path_dist(x,z) < 10 || occupied(x,z,9)) continue;
+        palm(x,z,27+rnd()*15,1.5f,rnd()*6.28f,placed+90);
         placed++;
     }
-    // palmeiras na praia sul
+    /* vegetacao rasteira nas margens para criar primeiro plano de selva */
+    for(int k=0;k<30;k++) {
+        float x=(k%2)?12.0f:468.0f;
+        float z=12.0f+(k/2)*16.0f;
+        tropical_cover(x+(k%3)*4.0f,z,k+11);
+    }
+    // Rochas nas falésias e encostas junto ao complexo industrial
     placed = 0; tries = 0;
-    while (placed < 4 && tries < 800) {
+    while (placed < 42 && tries < 1800) {
         tries++;
-        float x = (rnd() < 0.5f) ? -20 + rnd() * 50 : 450 + rnd() * 60, z = 286 + rnd() * 40;
-        float h = terrain_h(x, z);
-        if (h < 1.2f || h > 4.8f || occupied(x, z, 10) || path_dist(x, z) < 14) continue;
-        palm(x, z, 30 + rnd() * 6, 1.2f, rnd() * 6.28f, placed + 70);
+        float x = -90 + rnd() * 680, z = -40 + rnd() * 390;
+        if (x > 0 && x < 480 && z > 0 && z < 272) continue;
+        float h = terrain_h(x,z);
+        if (h < -1.0f || h > 28.0f) continue;
+        boulder(x,z,6.0f+rnd()*13.0f,placed+15);
         placed++;
     }
-    // pedras junto as falesias e na praia
-    placed = 0; tries = 0;
-    while (placed < 26 && tries < 1500) {
-        tries++;
-        float x = -90 + rnd() * 660, z = -40 + rnd() * 400;
-        if (x > -4 && x < 484 && z > -4 && z < 276) continue;
-        float h = terrain_h(x, z);
-        if (h < -1.0f || h > 14.0f) continue;
-        boulder(x, z, 5.0f + rnd() * 8.0f, placed + 5);
-        placed++;
+}
+
+
+/* Complexo industrial abandonado inspirado na referencia visual */
+static void industrial_outpost(const Rect *r) {
+    float x0=r->x, z0=r->y, x1=r->x+r->w, z1=r->y+r->h;
+    float y=ARENA_H;
+    unsigned int concrete=colf(126,124,112), faded=colf(158,151,132);
+    unsigned int dark=colf(42,52,50), metal=colf(74,82,78);
+    unsigned int rust=colf(132,88,58), glass=colf(30,48,48);
+    /* fundacao e bloco principal */
+    box_t(TX_STONE,TX_STONE,colf(82,82,76),concrete,16,0.2f,x0-4,y-2,z0-4,x1+4,y+3,z1+4);
+    box_t(TX_PLASTER,TX_STONE,concrete,faded,20,0.25f,x0,y+3,z0,x1,y+29,z1);
+    /* cobertura plana e beirais de metal */
+    box_t(TX_STONE,TX_STONE,metal,metal,14,0.1f,x0-2,y+29,z0-2,x1+2,y+32,z1+2);
+    /* janelas industriais altas */
+    for(int i=0;i<5;i++){
+        float wx=x0+9+i*15.0f;
+        box_t(TX_PLASTER,TX_PLASTER,dark,dark,10,0,wx,y+12,z1+0.2f,wx+7,y+23,z1+0.7f);
+        box_t(TX_STONE,TX_STONE,rust,rust,8,0,wx-0.8f,y+11,z1+0.1f,wx+7.8f,y+12,z1+0.8f);
     }
+    /* porta de carga */
+    box_t(TX_WOOD,TX_STONE,colf(74,78,72),metal,10,0,x0+27,y+3,z1+0.8f,x0+52,y+24,z1+1.5f);
+    for(int k=0;k<4;k++)
+        box_t(TX_STONE,TX_STONE,rust,rust,8,0,x0+29+k*6,y+4,z1+1.6f,x0+30+k*6,y+23,z1+1.9f);
+    /* tubagens e ventiladores no telhado */
+    box_t(TX_STONE,TX_STONE,metal,metal,10,0,x0+12,y+32,z0+12,x0+20,y+45,z0+20);
+    box_t(TX_STONE,TX_STONE,metal,metal,10,0,x1-25,y+32,z0+12,x1-17,y+43,z0+20);
+    box_t(TX_STONE,TX_STONE,rust,rust,10,0,x0+10,y+43,z0+10,x0+22,y+45,z0+22);
+    add_occ((x0+x1)*0.5f,(z0+z1)*0.5f,58);
+}
+
+static void factory_stack(float x,float z,float h,int seed) {
+    float y=terrain_h(x,z);
+    unsigned int a=colf(132,119,99), b=colf(164,145,118), rust=colf(142,83,58);
+    frustum_t(TX_STONE,a,20,x,y,z,8.5f,6.8f,h,12,seed*0.13f);
+    frustum_t(TX_STONE,rust,20,x,y+h*0.72f,z,7.0f,6.5f,5.0f,12,0.1f);
+    frustum_t(TX_STONE,b,20,x,y+h-5.0f,z,7.0f,8.0f,5.0f,12,0.1f);
+}
+
+static void factory_complex(void) {
+    float x=238.0f,z=-105.0f,y=terrain_h(x,z);
+    unsigned int c1=colf(145,137,119),c2=colf(105,105,94),roof=colf(72,78,73);
+    unsigned int rust=colf(143,91,61),dark=colf(38,48,47);
+    /* grande fabrica ao fundo, com varios volumes */
+    box_t(TX_STONE,TX_STONE,c2,c1,20,0.25f,x-82,y-2,z-42,x+82,y+42,z+42);
+    box_t(TX_STONE,TX_STONE,roof,roof,16,0.1f,x-87,y+42,z-47,x+87,y+46,z+47);
+    box_t(TX_PLASTER,TX_PLASTER,c1,c2,18,0.2f,x-58,y+46,z-22,x+54,y+61,z+28);
+    box_t(TX_STONE,TX_STONE,roof,roof,12,0,x-62,y+61,z-26,x+58,y+64,z+32);
+    /* portoes, janelas escuras e faixas de desgaste */
+    for(int i=0;i<7;i++){
+        float wx=x-68+i*21.0f;
+        box_t(TX_PLASTER,TX_PLASTER,dark,dark,10,0,wx,y+9,z+42.2f,wx+12,y+28,z+42.8f);
+        box_t(TX_STONE,TX_STONE,rust,rust,8,0,wx-1,y+7,z+43,wx+13,y+9,z+43.5f);
+    }
+    box_t(TX_WOOD,TX_STONE,colf(80,78,66),rust,10,0,x-16,y,z+43,x+16,y+30,z+44);
+    /* duas chaminés altas visíveis acima do telhado */
+    factory_stack(x-43,z-12,105,2);
+    factory_stack(x+48,z-20,82,5);
+    /* condutas horizontais e tanque lateral */
+    box_t(TX_STONE,TX_STONE,rust,rust,12,0,x+78,y+26,z-26,x+105,y+31,z-21);
+    box_t(TX_STONE,TX_STONE,c2,c1,16,0.2f,x+88,y+4,z-34,x+112,y+29,z-10);
+    /* muros partidos e contentores de carga */
+    box_t(TX_STONE,TX_STONE,c2,c1,12,0.25f,x-112,y-1,z+48,x-68,y+12,z+53);
+    box_t(TX_STONE,TX_STONE,c2,c1,12,0.25f,x+65,y-1,z+52,x+120,y+10,z+57);
+}
+
+static void tropical_cover(float x,float z,int seed) {
+    float y=terrain_h(x,z);
+    unsigned int g=colf(42+seed%18,104+seed%24,38+seed%12);
+    unsigned int g2=colf(66+seed%20,126+seed%28,48+seed%16);
+    blob_t(TX_LEAF,g,12,x,y+3,z,8,5,7,7,4,seed,0.22f);
+    blob_t(TX_LEAF,g2,12,x+4,y+5,z-2,6,4,6,7,4,seed+9,0.20f);
 }
 
 // ---------- Construir o mundo (uma unica vez) ----------
